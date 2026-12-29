@@ -287,6 +287,19 @@
   const LEVEL1_COL_TARGETS = [5, 3, 2, 1];
   let level1Completed = false;
 
+  // Level 2 split lanes (columns 0..3 = Lane A, columns 4..7 = Lane B)
+  const LEVEL2_LANE_A_TARGET = 12;
+  const LEVEL2_LANE_B_TARGET = 15;
+  let level2Completed = false;
+
+  function getLaneTotal(startCol, endCol) {
+    let sum = 0;
+    for (let c = startCol; c < endCol; c++) {
+      sum += getColumnTotal(c);
+    }
+    return sum;
+  }
+
   function areLevel1ColumnsBalanced() {
     for (let c = 0; c < LEVEL1_COL_TARGETS.length; c++) {
       if (getColumnTotal(c) !== LEVEL1_COL_TARGETS[c]) return false;
@@ -297,7 +310,8 @@
   function updateLedger() {
     if (!ledgerPanel) return;
     const current = getAbacusTotal();
-    ledgerTargetEl.textContent = String(targetSum);
+    ledgerTargetEl.textContent =
+      level === 2 ? `A:${LEVEL2_LANE_A_TARGET} B:${LEVEL2_LANE_B_TARGET}` : String(targetSum);
     ledgerCurrentEl.textContent = String(current);
     const diff = targetSum - current;
     ledgerStatusEl.classList.remove("matched", "over");
@@ -306,10 +320,28 @@
       level1Completed = true;
       score += 500;
       level = 2;
+      targetSum = LEVEL2_LANE_A_TARGET + LEVEL2_LANE_B_TARGET;
       remainingTime = Math.min(180, remainingTime + 30);
       ledgerStatusEl.textContent = "Level 1 Complete! (+500)";
       ledgerStatusEl.classList.add("matched");
       updateHUD();
+      return;
+    }
+
+    if (level === 2 && !level2Completed) {
+      const laneA = getLaneTotal(0, 4);
+      const laneB = getLaneTotal(4, 8);
+      if (laneA === LEVEL2_LANE_A_TARGET && laneB === LEVEL2_LANE_B_TARGET) {
+        level2Completed = true;
+        score += 800;
+        level = 3;
+        remainingTime = Math.min(180, remainingTime + 30);
+        ledgerStatusEl.textContent = "Level 2 Complete! (+800)";
+        ledgerStatusEl.classList.add("matched");
+        updateHUD();
+        return;
+      }
+      ledgerStatusEl.textContent = `A: ${laneA}/${LEVEL2_LANE_A_TARGET} · B: ${laneB}/${LEVEL2_LANE_B_TARGET}`;
       return;
     }
 
@@ -334,6 +366,7 @@
     playing = true;
     level = 1;
     level1Completed = false;
+    level2Completed = false;
     score = 0;
     moves = 0;
     targetSum = 11; // Sum of Level 1 required column targets [5, 3, 2, 1]
@@ -888,14 +921,25 @@
     ctx.font = "800 13px 'Segoe UI', system-ui, sans-serif";
     ctx.fillText(`Total: ${getAbacusTotal().toLocaleString()}`, ab.x + ab.w - 14, ab.y + 20);
 
-    // Subtle vertical center divider bar separating left/right columns
+    // Subtle vertical center divider bar separating left/right columns (stronger in Level 2 split-lane mode)
     const divX = ab.x + 58 + (ab.w - 82) * 0.5;
-    ctx.strokeStyle = "rgba(212, 166, 86, 0.35)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = level >= 2 ? "rgba(253, 230, 138, 0.85)" : "rgba(212, 166, 86, 0.35)";
+    ctx.lineWidth = level >= 2 ? 3 : 2;
     ctx.beginPath();
     ctx.moveTo(divX, ab.y + 34);
     ctx.lineTo(divX, ab.y + ab.h - 14);
     ctx.stroke();
+
+    if (level >= 2) {
+      const laneA = getLaneTotal(0, 4);
+      const laneB = getLaneTotal(4, 8);
+      ctx.font = "800 9px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = laneA === LEVEL2_LANE_A_TARGET ? "#6ee7b7" : "#fde68a";
+      ctx.fillText(`LANE A: ${laneA}/${LEVEL2_LANE_A_TARGET}`, ab.x + 58 + (ab.w - 82) * 0.25, ab.y + 36);
+      ctx.fillStyle = laneB === LEVEL2_LANE_B_TARGET ? "#6ee7b7" : "#fde68a";
+      ctx.fillText(`LANE B: ${laneB}/${LEVEL2_LANE_B_TARGET}`, ab.x + 58 + (ab.w - 82) * 0.75, ab.y + 36);
+    }
 
     // Rods & beads
     for (let r = 0; r < beadRows.length; r++) {
