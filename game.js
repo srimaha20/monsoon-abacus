@@ -114,6 +114,19 @@
 
   // Water splash droplets at cascades
   const splashes = [];
+  // Monsoon runoff particles flowing down the hillside and through terrace channels
+  const runoffParticles = [];
+  function initRunoff() {
+    runoffParticles.length = 0;
+    for (let i = 0; i < 42; i++) {
+      runoffParticles.push({
+        t: Math.random(),
+        speed: 0.14 + Math.random() * 0.12,
+        lane: (Math.random() - 0.5) * 10,
+        size: 1.8 + Math.random() * 2.2,
+      });
+    }
+  }
   function spawnSplash(x, y, intensity = 1) {
     if (splashes.length > 160) return;
     splashes.push({
@@ -135,6 +148,7 @@
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     initRain();
+    initRunoff();
   }
 
   window.addEventListener("resize", resize);
@@ -349,6 +363,13 @@
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       if (s.life <= 0) splashes.splice(i, 1);
+    }
+
+    // Advance monsoon runoff along the hillside & terrace channels
+    const runoffFactor = (rainOn ? 0.85 : 0.15) + gateLift * 0.75;
+    for (const p of runoffParticles) {
+      p.t += p.speed * runoffFactor * dt;
+      if (p.t >= 1) p.t -= 1;
     }
   }
 
@@ -775,10 +796,62 @@
     ctx.restore();
   }
 
+  function drawMonsoonRunoff() {
+    const sg = getSluiceRect();
+    const ts = getTerraces();
+    // Path points: hillside ridge -> reservoir -> sluice -> terrace channels -> drainage stream
+    const pts = [
+      { x: w * 0.06, y: h * 0.24 },
+      { x: w * 0.14, y: h * 0.34 },
+      { x: sg.x + sg.w * 0.5, y: sg.y + sg.h * 0.72 },
+      { x: ts[0].left + 32, y: ts[0].top + 22 },
+      { x: ts[0].spillX, y: ts[0].bottom },
+      { x: ts[1].spillX, y: ts[1].top + 26 },
+      { x: ts[1].spillX, y: ts[1].bottom },
+      { x: ts[2].spillX, y: ts[2].top + 26 },
+      { x: ts[2].spillX, y: ts[2].bottom },
+      { x: ts[3].spillX, y: ts[3].top + 26 },
+      { x: ts[3].spillX, y: h * 0.94 },
+    ];
+
+    const segCount = pts.length - 1;
+    const strength = rainOn ? 0.55 + gateLift * 0.45 : 0.15 + gateLift * 0.35;
+
+    ctx.save();
+    // Soft runoff ribbon down the hillside slope into the upper reservoir
+    ctx.strokeStyle = `rgba(128, 224, 248, ${0.22 + strength * 0.4})`;
+    ctx.lineWidth = 8 + (rainOn ? 4 : 0);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    ctx.quadraticCurveTo(w * 0.09, h * 0.31, pts[1].x, pts[1].y);
+    ctx.stroke();
+
+    // Flowing runoff foam/droplet particles along the full terrace channel path
+    ctx.fillStyle = `rgba(220, 249, 255, ${0.35 + strength * 0.55})`;
+    for (const p of runoffParticles) {
+      const scaled = p.t * segCount;
+      const idx = Math.min(segCount - 1, Math.floor(scaled));
+      const frac = scaled - idx;
+      const a = pts[idx];
+      const b = pts[idx + 1];
+      // Dim downstream particles when sluice gate is closed
+      if (idx >= 2 && gateLift < 0.08 && !rainOn) continue;
+      const x = a.x + (b.x - a.x) * frac + p.lane * 0.45;
+      const y = a.y + (b.y - a.y) * frac;
+      ctx.beginPath();
+      ctx.arc(x, y, p.size * (0.7 + strength * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function render() {
     drawSkyAndHills();
     drawTerraces();
     drawMainChannelAndSluice();
+    drawMonsoonRunoff();
     drawSplashesAndRain();
     drawBeadCounter();
   }
