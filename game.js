@@ -25,7 +25,7 @@
   const btnNewTarget = document.getElementById("btn-new-target");
 
   let playing = false;
-  let targetSum = 25;
+  let targetSum = 5;
   let level = 1;
   let score = 0;
   let moves = 0;
@@ -52,7 +52,7 @@
   // Interactive state
   let gateOpen = true;
   let gateLift = 1; // 0 = closed, 1 = open (animated)
-  let rainOn = true;
+  let rainOn = false; // Level 1 starts as a calm starter stage
   const GRAVITY_DIRECTIONS = ["down", "up", "left", "right"];
   let gravityDirection = "down";
   let time = 0;
@@ -272,7 +272,9 @@
   }
 
   function pickNewTarget() {
-    const options = [12, 18, 25, 31, 40, 48, 55, 63, 72, 85, 96, 110];
+    const level1Options = [3, 5, 6, 8, 10, 12, 15];
+    const higherOptions = [18, 25, 31, 40, 48, 55, 63, 72];
+    const options = level <= 1 ? level1Options : higherOptions;
     let next = targetSum;
     while (next === targetSum) {
       next = options[Math.floor(Math.random() * options.length)];
@@ -310,7 +312,10 @@
     level = 1;
     score = 0;
     moves = 0;
-    remainingTime = 90;
+    targetSum = 5;
+    remainingTime = 120; // Calm starter stage timer (02:00)
+    rainOn = false;
+    if (rainStateEl) rainStateEl.textContent = "OFF";
     menuOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
     hint.classList.remove("hidden");
