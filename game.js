@@ -217,6 +217,19 @@
 
   // Water splash droplets at cascades
   const splashes = [];
+  // Moving runoff hazards traveling along the designated water channels
+  const runoffHazards = [];
+  function initHazards() {
+    runoffHazards.length = 0;
+    for (let i = 0; i < 4; i++) {
+      runoffHazards.push({
+        t: i * 0.24,
+        speed: 0.085 + (i % 2) * 0.025,
+        radius: 9 + (i % 2) * 2,
+        spin: Math.random() * Math.PI * 2,
+      });
+    }
+  }
   // Monsoon runoff particles flowing down the hillside and through terrace channels
   const runoffParticles = [];
   function initRunoff() {
@@ -252,6 +265,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     initRain();
     initRunoff();
+    initHazards();
   }
 
   window.addEventListener("resize", resize);
@@ -582,6 +596,16 @@
     for (const p of runoffParticles) {
       p.t += p.speed * runoffFactor * dt;
       if (p.t >= 1) p.t -= 1;
+    }
+
+    // Advance moving runoff hazards along the designated channel path
+    for (const hz of runoffHazards) {
+      const blockedAtGate = gateLift < 0.15 && hz.t > 0.18 && hz.t < 0.26;
+      if (!blockedAtGate) {
+        hz.t += hz.speed * runoffFactor * dt;
+        hz.spin += dt * (1.8 + runoffFactor * 1.4);
+      }
+      if (hz.t >= 1) hz.t -= 1;
     }
   }
 
@@ -1090,6 +1114,44 @@
       ctx.beginPath();
       ctx.arc(x, y, p.size * (0.7 + strength * 0.4), 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Moving runoff hazards (warning debris/boulders) along the channel path
+    for (const hz of runoffHazards) {
+      const scaled = hz.t * segCount;
+      const idx = Math.min(segCount - 1, Math.floor(scaled));
+      const frac = scaled - idx;
+      const a = pts[idx];
+      const b = pts[idx + 1];
+      const x = a.x + (b.x - a.x) * frac;
+      const y = a.y + (b.y - a.y) * frac;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(hz.spin);
+
+      // Warning ring
+      ctx.strokeStyle = "rgba(252, 165, 165, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, hz.radius + 4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Hazard boulder/debris body
+      ctx.fillStyle = "#7f1d1d";
+      ctx.strokeStyle = "#f87171";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ang = (Math.PI * 2 * k) / 6;
+        const rad = k % 2 === 0 ? hz.radius : hz.radius * 0.76;
+        if (k === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
     ctx.restore();
   }
