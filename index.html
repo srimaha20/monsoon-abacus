@@ -11,9 +11,23 @@
     <canvas id="scene-canvas" aria-label="Single screen hillside paddy field with terrace levels, water channels, and 1 sluice gate"></canvas>
 
     <div id="hud" class="hud hidden">
-      <div class="title-chip">
-        <span class="dot"></span>
-        <span>Hillside Paddy Terraces</span>
+      <div class="hud-stats" aria-label="Game stats">
+        <div class="stat-chip">
+          <span class="stat-label">LEVEL</span>
+          <strong id="hud-level" class="stat-value">1</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">SCORE</span>
+          <strong id="hud-score" class="stat-value">0</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">MOVES</span>
+          <strong id="hud-moves" class="stat-value">0</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">TIME</span>
+          <strong id="hud-time" class="stat-value">01:30</strong>
+        </div>
       </div>
 
       <div class="controls">

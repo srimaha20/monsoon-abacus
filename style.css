@@ -65,6 +65,38 @@ body {
   box-shadow: 0 0 10px rgba(110, 231, 183, 0.8);
 }
 
+.hud-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.stat-chip {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(12, 28, 34, 0.76);
+  border: 1px solid rgba(173, 224, 210, 0.28);
+  backdrop-filter: blur(8px);
+  min-width: 66px;
+}
+
+.stat-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #9eb8c4;
+}
+
+.stat-value {
+  font-size: 16px;
+  font-weight: 800;
+  color: #eef8f4;
+  line-height: 1.15;
+}
+
 .controls {
   display: flex;
   align-items: center;

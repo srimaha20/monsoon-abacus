@@ -13,6 +13,10 @@
   const menuOverlay = document.getElementById("menu-overlay");
   const btnPlay = document.getElementById("btn-play");
   const hud = document.getElementById("hud");
+  const hudLevelEl = document.getElementById("hud-level");
+  const hudScoreEl = document.getElementById("hud-score");
+  const hudMovesEl = document.getElementById("hud-moves");
+  const hudTimeEl = document.getElementById("hud-time");
   const hint = document.getElementById("hint");
   const ledgerPanel = document.getElementById("ledger-panel");
   const ledgerTargetEl = document.getElementById("ledger-target");
@@ -22,6 +26,24 @@
 
   let playing = false;
   let targetSum = 25;
+  let level = 1;
+  let score = 0;
+  let moves = 0;
+  let remainingTime = 90; // seconds
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const mm = String(Math.floor(s / 60)).padStart(2, "0");
+    const ss = String(s % 60).padStart(2, "0");
+    return `${mm}:${ss}`;
+  }
+
+  function updateHUD() {
+    if (hudLevelEl) hudLevelEl.textContent = String(level);
+    if (hudScoreEl) hudScoreEl.textContent = String(score);
+    if (hudMovesEl) hudMovesEl.textContent = String(moves);
+    if (hudTimeEl) hudTimeEl.textContent = formatTime(remainingTime);
+  }
 
   let w = 1280;
   let h = 720;
@@ -238,6 +260,10 @@
     gateOpen = !gateOpen;
     gateStateEl.textContent = gateOpen ? "OPEN" : "CLOSED";
     btnGate.classList.toggle("is-open", gateOpen);
+    if (playing) {
+      moves += 1;
+      updateHUD();
+    }
   }
 
   function toggleRain() {
@@ -265,6 +291,12 @@
     if (diff === 0) {
       ledgerStatusEl.textContent = "Target Matched!";
       ledgerStatusEl.classList.add("matched");
+      if (playing) {
+        score += 100 * level;
+        level += 1;
+        remainingTime = Math.min(180, remainingTime + 15);
+        updateHUD();
+      }
     } else if (diff > 0) {
       ledgerStatusEl.textContent = `Need +${diff}`;
     } else {
@@ -275,11 +307,16 @@
 
   function startGame() {
     playing = true;
+    level = 1;
+    score = 0;
+    moves = 0;
+    remainingTime = 90;
     menuOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
     hint.classList.remove("hidden");
     ledgerPanel.classList.remove("hidden");
     updateLedger();
+    updateHUD();
   }
 
   btnPlay.addEventListener("click", startGame);
@@ -387,6 +424,8 @@
     // Quick click toggles; drag smoothly settles to nearest valid position (0 or 1)
     beadRows[row].targets[idx] = moved ? (cur >= 0.5 ? 1 : 0) : (origPos >= 0.5 ? 0 : 1);
     draggingBead = null;
+    moves += 1;
+    updateHUD();
     updateLedger();
   }
 
@@ -395,6 +434,12 @@
 
   function update(dt) {
     time += dt;
+
+    // Countdown timer while playing
+    if (playing && remainingTime > 0) {
+      remainingTime = Math.max(0, remainingTime - dt);
+      if (hudTimeEl) hudTimeEl.textContent = formatTime(remainingTime);
+    }
 
     // Smooth sluice gate lift
     const targetLift = gateOpen ? 1 : 0;
