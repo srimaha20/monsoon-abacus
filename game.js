@@ -32,11 +32,11 @@
   // Abacus board: 5 rows × 8 columns of movable beads with simple numeric values
   const BEAD_COLS = 8;
   const beadRows = [
-    { label: "10", value: 10, beads: Array(BEAD_COLS).fill(0) },
-    { label: "5", value: 5, beads: Array(BEAD_COLS).fill(0) },
-    { label: "3", value: 3, beads: Array(BEAD_COLS).fill(0) },
-    { label: "2", value: 2, beads: Array(BEAD_COLS).fill(0) },
-    { label: "1", value: 1, beads: Array(BEAD_COLS).fill(0) },
+    { label: "10", value: 10, beads: Array(BEAD_COLS).fill(0), targets: Array(BEAD_COLS).fill(0) },
+    { label: "5", value: 5, beads: Array(BEAD_COLS).fill(0), targets: Array(BEAD_COLS).fill(0) },
+    { label: "3", value: 3, beads: Array(BEAD_COLS).fill(0), targets: Array(BEAD_COLS).fill(0) },
+    { label: "2", value: 2, beads: Array(BEAD_COLS).fill(0), targets: Array(BEAD_COLS).fill(0) },
+    { label: "1", value: 1, beads: Array(BEAD_COLS).fill(0), targets: Array(BEAD_COLS).fill(0) },
   ];
   let draggingBead = null; // { row, idx, startX, origPos, moved }
 
@@ -68,7 +68,7 @@
 
   function clearAllBeads() {
     for (const row of beadRows) {
-      row.beads.fill(0);
+      row.targets.fill(0);
     }
   }
 
@@ -242,8 +242,8 @@
     if (!draggingBead) return;
     const { row, idx, origPos, moved } = draggingBead;
     const cur = beadRows[row].beads[idx];
-    // Quick click toggles; drag snaps to nearest end
-    beadRows[row].beads[idx] = moved ? (cur >= 0.5 ? 1 : 0) : (origPos >= 0.5 ? 0 : 1);
+    // Quick click toggles; drag smoothly settles to nearest valid position (0 or 1)
+    beadRows[row].targets[idx] = moved ? (cur >= 0.5 ? 1 : 0) : (origPos >= 0.5 ? 0 : 1);
     draggingBead = null;
   }
 
@@ -256,6 +256,16 @@
     // Smooth sluice gate lift
     const targetLift = gateOpen ? 1 : 0;
     gateLift += (targetLift - gateLift) * Math.min(1, dt * 6);
+
+    // Smooth bead movement between valid abacus positions (0 and 1)
+    const beadEase = 1 - Math.exp(-14 * dt);
+    for (let r = 0; r < beadRows.length; r++) {
+      const row = beadRows[r];
+      for (let b = 0; b < BEAD_COLS; b++) {
+        if (draggingBead && draggingBead.row === r && draggingBead.idx === b) continue;
+        row.beads[b] += (row.targets[b] - row.beads[b]) * beadEase;
+      }
+    }
 
     // Water flow simulation across the 4 terraces
     const inflow = gateLift * 0.36 + (rainOn ? 0.04 : 0);
