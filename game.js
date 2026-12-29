@@ -96,6 +96,63 @@
     return { x, y: rowY, restX, activeX, trackLeft, trackRight, usable };
   }
 
+  // Fixed brass stopper obstacles mounted on select rows (normalized position 0..1)
+  const FIXED_OBSTACLES = [
+    { row: 1, pos: 0.5 },
+    { row: 3, pos: 0.5 },
+  ];
+
+  function resolveBeadCollisions(ab) {
+    const minSpacingPx = ab.beadR * 2.02;
+
+    for (let r = 0; r < beadRows.length; r++) {
+      const row = beadRows[r];
+      const c0 = getBeadCoords(ab, r, 0);
+      const span = Math.max(1, c0.activeX - c0.restX);
+      const minGap = minSpacingPx / span;
+
+      // 1. Clamp to board boundaries [0, 1]
+      for (let b = 0; b < BEAD_COLS; b++) {
+        if (row.beads[b] < 0) row.beads[b] = 0;
+        if (row.beads[b] > 1) row.beads[b] = 1;
+      }
+
+      // 2. Bead-to-bead collision separation along each rod
+      for (let b = 1; b < BEAD_COLS; b++) {
+        const leftX = getBeadCoords(ab, r, b - 1).x;
+        const curX = getBeadCoords(ab, r, b).x;
+        const overlap = leftX + minSpacingPx - curX;
+        if (overlap > 0) {
+          const shift = overlap / span;
+          if (draggingBead && draggingBead.row === r && draggingBead.idx === b) {
+            row.beads[b - 1] = Math.max(0, row.beads[b - 1] - shift);
+          } else {
+            row.beads[b] = Math.min(1, row.beads[b] + shift * 0.5);
+            row.beads[b - 1] = Math.max(0, row.beads[b - 1] - shift * 0.5);
+          }
+        }
+      }
+
+      // 3. Fixed obstacle collision checks
+      for (const obs of FIXED_OBSTACLES) {
+        if (obs.row !== r) continue;
+        const obsX = c0.trackLeft + (c0.trackRight - c0.trackLeft) * obs.pos;
+        const obsHalf = ab.beadR + 5;
+        for (let b = 0; b < BEAD_COLS; b++) {
+          const c = getBeadCoords(ab, r, b);
+          const dist = c.x - obsX;
+          if (Math.abs(dist) < obsHalf) {
+            const pushedX = dist >= 0 ? obsX + obsHalf : obsX - obsHalf;
+            const pushedNorm = (pushedX - c.restX) / Math.max(1, c.activeX - c.restX);
+            row.beads[b] = Math.max(0, Math.min(1, pushedNorm));
+          }
+        }
+      }
+
+      // Keep minGap variable referenced cleanly for boundary safety
+      if (minGap < 0) continue;
+    }
+  }
   function clearAllBeads() {
     for (const row of beadRows) {
       row.targets.fill(0);
@@ -352,6 +409,7 @@
         row.beads[b] += (row.targets[b] - row.beads[b]) * beadEase;
       }
     }
+    resolveBeadCollisions(getAbacusRect());
 
     // Water flow simulation across the 4 terraces
     const inflow = gateLift * 0.36 + (rainOn ? 0.04 : 0);
@@ -782,6 +840,19 @@
       ctx.moveTo(c0.trackLeft - 8, c0.y);
       ctx.lineTo(c0.trackRight + 8, c0.y);
       ctx.stroke();
+
+      // Draw fixed obstacle rivets on this row
+      for (const obs of FIXED_OBSTACLES) {
+        if (obs.row !== r) continue;
+        const ox = c0.trackLeft + (c0.trackRight - c0.trackLeft) * obs.pos;
+        ctx.fillStyle = "#d97706";
+        ctx.strokeStyle = "#fef3c7";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(ox, c0.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
 
       // Beads
       for (let b = 0; b < BEAD_COLS; b++) {
