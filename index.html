@@ -28,6 +28,23 @@
 
     <div id="hint" class="hint hidden">Click the wooden sluice gate or press <strong>Space</strong> to open / close water flow</div>
 
+    <!-- Ledger Panel -->
+    <aside id="ledger-panel" class="ledger-panel hidden" aria-label="Sum ledger panel">
+      <div class="ledger-header">
+        <span>LEDGER</span>
+        <button id="btn-new-target" class="ledger-refresh" type="button" title="New target sum">↻</button>
+      </div>
+      <div class="ledger-row">
+        <span class="ledger-label">Target Sum</span>
+        <strong id="ledger-target" class="ledger-value target">25</strong>
+      </div>
+      <div class="ledger-row">
+        <span class="ledger-label">Current Total</span>
+        <strong id="ledger-current" class="ledger-value current">0</strong>
+      </div>
+      <div id="ledger-status" class="ledger-status">Need +25</div>
+    </aside>
+
     <!-- Menu Overlay -->
     <section id="menu-overlay" class="menu-overlay" aria-label="Main menu">
       <div class="menu-card">

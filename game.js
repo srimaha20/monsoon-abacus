@@ -12,8 +12,14 @@
   const btnPlay = document.getElementById("btn-play");
   const hud = document.getElementById("hud");
   const hint = document.getElementById("hint");
+  const ledgerPanel = document.getElementById("ledger-panel");
+  const ledgerTargetEl = document.getElementById("ledger-target");
+  const ledgerCurrentEl = document.getElementById("ledger-current");
+  const ledgerStatusEl = document.getElementById("ledger-status");
+  const btnNewTarget = document.getElementById("btn-new-target");
 
   let playing = false;
+  let targetSum = 25;
 
   let w = 1280;
   let h = 720;
@@ -70,6 +76,7 @@
     for (const row of beadRows) {
       row.targets.fill(0);
     }
+    updateLedger();
   }
 
   function getColumnTotal(colIdx) {
@@ -143,14 +150,45 @@
     rainStateEl.textContent = rainOn ? "ON" : "OFF";
   }
 
+  function pickNewTarget() {
+    const options = [12, 18, 25, 31, 40, 48, 55, 63, 72, 85, 96, 110];
+    let next = targetSum;
+    while (next === targetSum) {
+      next = options[Math.floor(Math.random() * options.length)];
+    }
+    targetSum = next;
+    updateLedger();
+  }
+
+  function updateLedger() {
+    if (!ledgerPanel) return;
+    const current = getAbacusTotal();
+    ledgerTargetEl.textContent = String(targetSum);
+    ledgerCurrentEl.textContent = String(current);
+    const diff = targetSum - current;
+    ledgerStatusEl.classList.remove("matched", "over");
+    if (diff === 0) {
+      ledgerStatusEl.textContent = "Target Matched!";
+      ledgerStatusEl.classList.add("matched");
+    } else if (diff > 0) {
+      ledgerStatusEl.textContent = `Need +${diff}`;
+    } else {
+      ledgerStatusEl.textContent = `Over by ${Math.abs(diff)}`;
+      ledgerStatusEl.classList.add("over");
+    }
+  }
+
   function startGame() {
     playing = true;
     menuOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
     hint.classList.remove("hidden");
+    ledgerPanel.classList.remove("hidden");
+    updateLedger();
   }
 
   btnPlay.addEventListener("click", startGame);
+  btnNewTarget.addEventListener("click", pickNewTarget);
   btnGate.addEventListener("click", toggleGate);
   btnRain.addEventListener("click", toggleRain);
 
@@ -251,6 +289,7 @@
     // Quick click toggles; drag smoothly settles to nearest valid position (0 or 1)
     beadRows[row].targets[idx] = moved ? (cur >= 0.5 ? 1 : 0) : (origPos >= 0.5 ? 0 : 1);
     draggingBead = null;
+    updateLedger();
   }
 
   canvas.addEventListener("pointerup", endBeadDrag);
