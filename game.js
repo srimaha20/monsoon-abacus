@@ -85,10 +85,79 @@
     }
   }
 
+  // Simple original Web Audio sound effects (zero external assets)
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playBeadSlide() {
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio) return;
+    const now = ctxAudio.currentTime;
+    const osc = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(280, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.055);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    osc.connect(gain);
+    gain.connect(ctxAudio.destination);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  }
+
+  function playGravityShift() {
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio) return;
+    const now = ctxAudio.currentTime;
+    const osc = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.24);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(gain);
+    gain.connect(ctxAudio.destination);
+    osc.start(now);
+    osc.stop(now + 0.27);
+  }
+
+  function playBalanceChime() {
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio) return;
+    const now = ctxAudio.currentTime;
+    [523.25, 659.25].forEach((freq, i) => {
+      const osc = ctxAudio.createOscillator();
+      const gain = ctxAudio.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + i * 0.08);
+      gain.gain.setValueAtTime(0.001, now + i * 0.08);
+      gain.gain.linearRampToValueAtTime(0.12, now + i * 0.08 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.28);
+      osc.connect(gain);
+      gain.connect(ctxAudio.destination);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + 0.3);
+    });
+  }
+
   function cycleGravity() {
     const idx = GRAVITY_DIRECTIONS.indexOf(gravityDirection);
     gravityDirection = GRAVITY_DIRECTIONS[(idx + 1) % GRAVITY_DIRECTIONS.length];
     if (gravityStateEl) gravityStateEl.textContent = gravityDirection.toUpperCase();
+    playGravityShift();
   }
 
   // Terrace water levels (0..1)
@@ -353,6 +422,7 @@
         if (!balancedColsRewarded[c] && getColumnTotal(c) === LEVEL1_COL_TARGETS[c]) {
           balancedColsRewarded[c] = true;
           score += 100;
+          playBalanceChime();
           updateHUD();
         }
       }
@@ -537,7 +607,10 @@
     beadRows[row].targets[idx] = nextPos;
     draggingBead = null;
     moves += 1;
-    if (changed) recordValidAction();
+    if (changed) {
+      playBeadSlide();
+      recordValidAction();
+    }
     updateHUD();
     updateLedger();
   }
