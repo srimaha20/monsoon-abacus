@@ -6,8 +6,10 @@
 
   const btnGate = document.getElementById("btn-gate");
   const btnRain = document.getElementById("btn-rain");
+  const btnGravity = document.getElementById("btn-gravity");
   const gateStateEl = document.getElementById("gate-state");
   const rainStateEl = document.getElementById("rain-state");
+  const gravityStateEl = document.getElementById("gravity-state");
   const menuOverlay = document.getElementById("menu-overlay");
   const btnPlay = document.getElementById("btn-play");
   const hud = document.getElementById("hud");
@@ -29,8 +31,30 @@
   let gateOpen = true;
   let gateLift = 1; // 0 = closed, 1 = open (animated)
   let rainOn = true;
+  const GRAVITY_DIRECTIONS = ["down", "up", "left", "right"];
+  let gravityDirection = "down";
   let time = 0;
   let lastNow = performance.now();
+
+  function getGravityVector() {
+    switch (gravityDirection) {
+      case "up":
+        return { x: 0, y: -1 };
+      case "left":
+        return { x: -1, y: 0 };
+      case "right":
+        return { x: 1, y: 0 };
+      case "down":
+      default:
+        return { x: 0, y: 1 };
+    }
+  }
+
+  function cycleGravity() {
+    const idx = GRAVITY_DIRECTIONS.indexOf(gravityDirection);
+    gravityDirection = GRAVITY_DIRECTIONS[(idx + 1) % GRAVITY_DIRECTIONS.length];
+    if (gravityStateEl) gravityStateEl.textContent = gravityDirection.toUpperCase();
+  }
 
   // Terrace water levels (0..1)
   const terraceWater = [0.85, 0.72, 0.62, 0.52];
@@ -205,6 +229,7 @@
   btnNewTarget.addEventListener("click", pickNewTarget);
   btnGate.addEventListener("click", toggleGate);
   btnRain.addEventListener("click", toggleRain);
+  btnGravity.addEventListener("click", cycleGravity);
 
   window.addEventListener("keydown", (e) => {
     if (!playing) {
@@ -219,6 +244,8 @@
       toggleGate();
     } else if (e.key === "r" || e.key === "R") {
       toggleRain();
+    } else if (e.key === "g" || e.key === "G") {
+      cycleGravity();
     } else if (e.key === "c" || e.key === "C") {
       clearAllBeads();
     }
@@ -334,14 +361,25 @@
       terraceWater[i] = Math.max(0.12, Math.min(1, terraceWater[i] + (prevFlow - outflow) * dt * 0.6));
     }
 
-    // Rain
+    // Rain following current gravityDirection
+    const gVec = getGravityVector();
     if (rainOn) {
       for (const r of rainDrops) {
-        r.x -= r.speed * 0.12 * dt;
-        r.y += r.speed * dt;
-        if (r.y > h + 20 || r.x < -20) {
-          r.x = Math.random() * (w + 140);
+        r.x += gVec.x * r.speed * dt + (gVec.y !== 0 ? -r.speed * 0.12 * dt : 0);
+        r.y += gVec.y * r.speed * dt;
+        if (r.y > h + 20) {
           r.y = -20;
+          r.x = Math.random() * w;
+        } else if (r.y < -20) {
+          r.y = h + 20;
+          r.x = Math.random() * w;
+        }
+        if (r.x > w + 20) {
+          r.x = -20;
+          r.y = Math.random() * h;
+        } else if (r.x < -20) {
+          r.x = w + 20;
+          r.y = Math.random() * h;
         }
       }
     }
@@ -359,7 +397,8 @@
     for (let i = splashes.length - 1; i >= 0; i--) {
       const s = splashes[i];
       s.life -= dt;
-      s.vy += 190 * dt;
+      s.vx += gVec.x * 190 * dt;
+      s.vy += gVec.y * 190 * dt;
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       if (s.life <= 0) splashes.splice(i, 1);
@@ -672,6 +711,7 @@
     }
 
     if (rainOn) {
+      const gVec = getGravityVector();
       ctx.save();
       ctx.lineCap = "round";
       for (const r of rainDrops) {
@@ -679,7 +719,11 @@
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(r.x, r.y);
-        ctx.lineTo(r.x - r.len * 0.12, r.y + r.len);
+        if (gVec.y !== 0) {
+          ctx.lineTo(r.x - r.len * 0.12, r.y + gVec.y * r.len);
+        } else {
+          ctx.lineTo(r.x + gVec.x * r.len, r.y);
+        }
         ctx.stroke();
       }
       ctx.restore();
