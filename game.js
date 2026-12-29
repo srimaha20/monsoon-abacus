@@ -29,13 +29,13 @@
   // Terrace water levels (0..1)
   const terraceWater = [0.85, 0.72, 0.62, 0.52];
 
-  // Abacus board: 5 rows × 8 columns of movable beads
+  // Abacus board: 5 rows × 8 columns of movable beads with simple numeric values
   const BEAD_COLS = 8;
   const beadRows = [
-    { label: "10k", value: 10000, beads: Array(BEAD_COLS).fill(0) },
-    { label: "1k", value: 1000, beads: Array(BEAD_COLS).fill(0) },
-    { label: "100", value: 100, beads: Array(BEAD_COLS).fill(0) },
     { label: "10", value: 10, beads: Array(BEAD_COLS).fill(0) },
+    { label: "5", value: 5, beads: Array(BEAD_COLS).fill(0) },
+    { label: "3", value: 3, beads: Array(BEAD_COLS).fill(0) },
+    { label: "2", value: 2, beads: Array(BEAD_COLS).fill(0) },
     { label: "1", value: 1, beads: Array(BEAD_COLS).fill(0) },
   ];
   let draggingBead = null; // { row, idx, startX, origPos, moved }
@@ -688,6 +688,13 @@
         ctx.strokeStyle = isDragging ? "#ffffff" : "rgba(255, 255, 255, 0.45)";
         ctx.lineWidth = isDragging ? 2 : 1;
         ctx.stroke();
+
+        // Draw numeric value on each bead
+        ctx.fillStyle = isDragging || active ? "#2b1604" : "#072230";
+        ctx.font = "800 9px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(beadRows[r].value), c.x, c.y + 0.5);
       }
     }
 
