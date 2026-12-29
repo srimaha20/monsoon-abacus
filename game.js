@@ -42,7 +42,7 @@
 
   function getAbacusRect() {
     const aw = Math.min(460, Math.max(300, w * 0.4));
-    const ah = 212;
+    const ah = 236;
     return {
       x: w - aw - 20,
       y: h - ah - 54,
@@ -72,14 +72,20 @@
     }
   }
 
-  function getAbacusTotal() {
+  function getColumnTotal(colIdx) {
     let total = 0;
     for (const row of beadRows) {
-      let count = 0;
-      for (const p of row.beads) {
-        if (p >= 0.5) count++;
+      if (row.targets[colIdx] >= 0.5) {
+        total += row.value;
       }
-      total += count * row.value;
+    }
+    return total;
+  }
+
+  function getAbacusTotal() {
+    let total = 0;
+    for (let c = 0; c < BEAD_COLS; c++) {
+      total += getColumnTotal(c);
     }
     return total;
   }
@@ -706,6 +712,25 @@
         ctx.textBaseline = "middle";
         ctx.fillText(String(beadRows[r].value), c.x, c.y + 0.5);
       }
+    }
+
+    // Automatic total value for every column
+    const footerY = ab.y + ab.h - 18;
+    ctx.fillStyle = "rgba(235, 244, 240, 0.72)";
+    ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("COL", ab.x + 14, footerY);
+
+    const colStart = ab.x + 58;
+    const colSpan = ab.w - 82;
+    for (let col = 0; col < BEAD_COLS; col++) {
+      const cx = colStart + (colSpan * (col + 0.5)) / BEAD_COLS;
+      const colTotal = getColumnTotal(col);
+      ctx.fillStyle = colTotal > 0 ? "#fde68a" : "rgba(158, 184, 196, 0.6)";
+      ctx.font = "800 11px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(String(colTotal), cx, footerY);
     }
 
     ctx.restore();
