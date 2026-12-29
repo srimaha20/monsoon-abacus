@@ -290,6 +290,8 @@
   // Level 2 split lanes (columns 0..3 = Lane A, columns 4..7 = Lane B)
   const LEVEL2_LANE_A_TARGET = 12;
   const LEVEL2_LANE_B_TARGET = 15;
+  let laneACompleted = false;
+  let laneBCompleted = false;
   let level2Completed = false;
 
   function getLaneTotal(startCol, endCol) {
@@ -331,7 +333,9 @@
     if (level === 2 && !level2Completed) {
       const laneA = getLaneTotal(0, 4);
       const laneB = getLaneTotal(4, 8);
-      if (laneA === LEVEL2_LANE_A_TARGET && laneB === LEVEL2_LANE_B_TARGET) {
+      laneACompleted = laneA === LEVEL2_LANE_A_TARGET;
+      laneBCompleted = laneB === LEVEL2_LANE_B_TARGET;
+      if (laneACompleted && laneBCompleted) {
         level2Completed = true;
         score += 800;
         level = 3;
@@ -341,7 +345,9 @@
         updateHUD();
         return;
       }
-      ledgerStatusEl.textContent = `A: ${laneA}/${LEVEL2_LANE_A_TARGET} · B: ${laneB}/${LEVEL2_LANE_B_TARGET}`;
+      const aTag = laneACompleted ? "✓" : "";
+      const bTag = laneBCompleted ? "✓" : "";
+      ledgerStatusEl.textContent = `A: ${laneA}/${LEVEL2_LANE_A_TARGET}${aTag} · B: ${laneB}/${LEVEL2_LANE_B_TARGET}${bTag}`;
       return;
     }
 
@@ -366,6 +372,8 @@
     playing = true;
     level = 1;
     level1Completed = false;
+    laneACompleted = false;
+    laneBCompleted = false;
     level2Completed = false;
     score = 0;
     moves = 0;
@@ -935,10 +943,10 @@
       const laneB = getLaneTotal(4, 8);
       ctx.font = "800 9px 'Segoe UI', system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = laneA === LEVEL2_LANE_A_TARGET ? "#6ee7b7" : "#fde68a";
-      ctx.fillText(`LANE A: ${laneA}/${LEVEL2_LANE_A_TARGET}`, ab.x + 58 + (ab.w - 82) * 0.25, ab.y + 36);
-      ctx.fillStyle = laneB === LEVEL2_LANE_B_TARGET ? "#6ee7b7" : "#fde68a";
-      ctx.fillText(`LANE B: ${laneB}/${LEVEL2_LANE_B_TARGET}`, ab.x + 58 + (ab.w - 82) * 0.75, ab.y + 36);
+      ctx.fillStyle = laneACompleted ? "#6ee7b7" : "#fde68a";
+      ctx.fillText(`LANE A: ${laneA}/${LEVEL2_LANE_A_TARGET}${laneACompleted ? " ✓" : ""}`, ab.x + 58 + (ab.w - 82) * 0.25, ab.y + 36);
+      ctx.fillStyle = laneBCompleted ? "#6ee7b7" : "#fde68a";
+      ctx.fillText(`LANE B: ${laneB}/${LEVEL2_LANE_B_TARGET}${laneBCompleted ? " ✓" : ""}`, ab.x + 58 + (ab.w - 82) * 0.75, ab.y + 36);
     }
 
     // Rods & beads
