@@ -16,6 +16,7 @@
   const hudLevelEl = document.getElementById("hud-level");
   const hudScoreEl = document.getElementById("hud-score");
   const hudMovesEl = document.getElementById("hud-moves");
+  const hudValidEl = document.getElementById("hud-valid");
   const hudTimeEl = document.getElementById("hud-time");
   const hint = document.getElementById("hint");
   const ledgerPanel = document.getElementById("ledger-panel");
@@ -29,7 +30,15 @@
   let level = 1;
   let score = 0;
   let moves = 0;
+  let validActions = 0;
+  let timeExpired = false;
   let remainingTime = 90; // seconds
+
+  function recordValidAction() {
+    if (!playing || timeExpired) return;
+    validActions += 1;
+    if (hudValidEl) hudValidEl.textContent = String(validActions);
+  }
 
   function formatTime(sec) {
     const s = Math.max(0, Math.ceil(sec));
@@ -42,7 +51,11 @@
     if (hudLevelEl) hudLevelEl.textContent = String(level);
     if (hudScoreEl) hudScoreEl.textContent = String(score);
     if (hudMovesEl) hudMovesEl.textContent = String(moves);
-    if (hudTimeEl) hudTimeEl.textContent = formatTime(remainingTime);
+    if (hudValidEl) hudValidEl.textContent = String(validActions);
+    if (hudTimeEl) {
+      hudTimeEl.textContent = formatTime(remainingTime);
+      hudTimeEl.classList.toggle("urgent", remainingTime <= 15 && level >= 3);
+    }
   }
 
   let w = 1280;
@@ -276,6 +289,7 @@
     btnGate.classList.toggle("is-open", gateOpen);
     if (playing) {
       moves += 1;
+      recordValidAction();
       updateHUD();
     }
   }
@@ -506,9 +520,12 @@
     const { row, idx, origPos, moved } = draggingBead;
     const cur = beadRows[row].beads[idx];
     // Quick click toggles; drag smoothly settles to nearest valid position (0 or 1)
-    beadRows[row].targets[idx] = moved ? (cur >= 0.5 ? 1 : 0) : (origPos >= 0.5 ? 0 : 1);
+    const nextPos = moved ? (cur >= 0.5 ? 1 : 0) : (origPos >= 0.5 ? 0 : 1);
+    const changed = nextPos !== origPos;
+    beadRows[row].targets[idx] = nextPos;
     draggingBead = null;
     moves += 1;
+    if (changed) recordValidAction();
     updateHUD();
     updateLedger();
   }
@@ -519,10 +536,20 @@
   function update(dt) {
     time += dt;
 
-    // Countdown timer while playing
-    if (playing && remainingTime > 0) {
+    // Countdown timer while playing (highlights red under 15s on challenging stage)
+    if (playing && !timeExpired && remainingTime > 0) {
       remainingTime = Math.max(0, remainingTime - dt);
-      if (hudTimeEl) hudTimeEl.textContent = formatTime(remainingTime);
+      if (hudTimeEl) {
+        hudTimeEl.textContent = formatTime(remainingTime);
+        hudTimeEl.classList.toggle("urgent", remainingTime <= 15 && level >= 3);
+      }
+      if (remainingTime <= 0) {
+        timeExpired = true;
+        if (ledgerStatusEl) {
+          ledgerStatusEl.textContent = `Time Up! (${validActions} valid)`;
+          ledgerStatusEl.classList.add("over");
+        }
+      }
     }
 
     // Smooth sluice gate lift

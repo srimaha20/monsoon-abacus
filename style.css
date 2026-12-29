@@ -97,6 +97,10 @@ body {
   line-height: 1.15;
 }
 
+.stat-value.urgent {
+  color: #fca5a5;
+}
+
 .controls {
   display: flex;
   align-items: center;
