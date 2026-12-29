@@ -73,6 +73,34 @@
         <button id="btn-play" class="play-btn" type="button">Play</button>
       </div>
     </section>
+
+    <!-- Victory Overlay -->
+    <section id="victory-overlay" class="menu-overlay hidden" aria-label="Victory screen">
+      <div class="menu-card">
+        <h2 class="menu-title">Victory!</h2>
+        <p style="color:#bfe4dc;margin-bottom:20px;font-size:15px;">
+          You balanced every terrace channel and mastered the Monsoon Abacus.
+        </p>
+        <p style="color:#fde68a;margin-bottom:22px;font-weight:700;">
+          Final Score: <span id="victory-score">0</span> · Valid Actions: <span id="victory-valid">0</span>
+        </p>
+        <button id="btn-victory-replay" class="play-btn" type="button">Play Again</button>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="gameover-overlay" class="menu-overlay hidden" aria-label="Game over screen">
+      <div class="menu-card">
+        <h2 class="menu-title">Game Over</h2>
+        <p style="color:#fca5a5;margin-bottom:20px;font-size:15px;">
+          Time ran out before the terrace channels were balanced.
+        </p>
+        <p style="color:#fde68a;margin-bottom:22px;font-weight:700;">
+          Score: <span id="gameover-score">0</span> · Valid Actions: <span id="gameover-valid">0</span>
+        </p>
+        <button id="btn-gameover-retry" class="play-btn" type="button">Try Again</button>
+      </div>
+    </section>
   </div>
 
   <script src="game.js"></script>

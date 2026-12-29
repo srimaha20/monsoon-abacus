@@ -11,6 +11,14 @@
   const rainStateEl = document.getElementById("rain-state");
   const gravityStateEl = document.getElementById("gravity-state");
   const menuOverlay = document.getElementById("menu-overlay");
+  const victoryOverlay = document.getElementById("victory-overlay");
+  const gameoverOverlay = document.getElementById("gameover-overlay");
+  const victoryScoreEl = document.getElementById("victory-score");
+  const victoryValidEl = document.getElementById("victory-valid");
+  const gameoverScoreEl = document.getElementById("gameover-score");
+  const gameoverValidEl = document.getElementById("gameover-valid");
+  const btnVictoryReplay = document.getElementById("btn-victory-replay");
+  const btnGameoverRetry = document.getElementById("btn-gameover-retry");
   const btnPlay = document.getElementById("btn-play");
   const hud = document.getElementById("hud");
   const hudLevelEl = document.getElementById("hud-level");
@@ -453,6 +461,7 @@
         ledgerStatusEl.textContent = "Level 2 Complete! (+800)";
         ledgerStatusEl.classList.add("matched");
         updateHUD();
+        showVictory();
         return;
       }
       const aTag = laneACompleted ? "✓" : "";
@@ -478,6 +487,21 @@
     }
   }
 
+  function showVictory() {
+    playing = false;
+    if (victoryScoreEl) victoryScoreEl.textContent = String(score);
+    if (victoryValidEl) victoryValidEl.textContent = String(validActions);
+    if (victoryOverlay) victoryOverlay.classList.remove("hidden");
+    playBalanceChime();
+  }
+
+  function showGameOver() {
+    playing = false;
+    if (gameoverScoreEl) gameoverScoreEl.textContent = String(score);
+    if (gameoverValidEl) gameoverValidEl.textContent = String(validActions);
+    if (gameoverOverlay) gameoverOverlay.classList.remove("hidden");
+  }
+
   function startGame() {
     playing = true;
     level = 1;
@@ -485,6 +509,8 @@
     laneACompleted = false;
     laneBCompleted = false;
     level2Completed = false;
+    timeExpired = false;
+    validActions = 0;
     score = 0;
     moves = 0;
     targetSum = 11; // Sum of Level 1 required column targets [5, 3, 2, 1]
@@ -492,14 +518,20 @@
     rainOn = false;
     if (rainStateEl) rainStateEl.textContent = "OFF";
     menuOverlay.classList.add("hidden");
+    if (victoryOverlay) victoryOverlay.classList.add("hidden");
+    if (gameoverOverlay) gameoverOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
     hint.classList.remove("hidden");
     ledgerPanel.classList.remove("hidden");
+    balancedColsRewarded.fill(false);
+    clearAllBeads();
     updateLedger();
     updateHUD();
   }
 
   btnPlay.addEventListener("click", startGame);
+  if (btnVictoryReplay) btnVictoryReplay.addEventListener("click", startGame);
+  if (btnGameoverRetry) btnGameoverRetry.addEventListener("click", startGame);
   btnNewTarget.addEventListener("click", pickNewTarget);
   btnGate.addEventListener("click", toggleGate);
   btnRain.addEventListener("click", toggleRain);
@@ -634,6 +666,7 @@
           ledgerStatusEl.textContent = `Time Up! (${validActions} valid)`;
           ledgerStatusEl.classList.add("over");
         }
+        showGameOver();
       }
     }
 
