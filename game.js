@@ -29,37 +29,47 @@
   // Terrace water levels (0..1)
   const terraceWater = [0.85, 0.72, 0.62, 0.52];
 
-  // Draggable slide-bead counter (3 horizontal rods, 5 beads each)
+  // Abacus board: 5 rows × 8 columns of movable beads
+  const BEAD_COLS = 8;
   const beadRows = [
-    { label: "100", value: 100, beads: [0, 0, 0, 0, 0] },
-    { label: "10", value: 10, beads: [0, 0, 0, 0, 0] },
-    { label: "1", value: 1, beads: [0, 0, 0, 0, 0] },
+    { label: "10k", value: 10000, beads: Array(BEAD_COLS).fill(0) },
+    { label: "1k", value: 1000, beads: Array(BEAD_COLS).fill(0) },
+    { label: "100", value: 100, beads: Array(BEAD_COLS).fill(0) },
+    { label: "10", value: 10, beads: Array(BEAD_COLS).fill(0) },
+    { label: "1", value: 1, beads: Array(BEAD_COLS).fill(0) },
   ];
   let draggingBead = null; // { row, idx, startX, origPos, moved }
 
   function getAbacusRect() {
-    const aw = Math.min(310, Math.max(220, w * 0.28));
-    const ah = 132;
+    const aw = Math.min(460, Math.max(300, w * 0.4));
+    const ah = 212;
     return {
       x: w - aw - 20,
       y: h - ah - 54,
       w: aw,
       h: ah,
       padX: 20,
-      beadR: 11,
+      beadR: 10,
     };
   }
 
   function getBeadCoords(ab, rowIdx, beadIdx) {
-    const rowY = ab.y + 44 + rowIdx * 32;
-    const trackLeft = ab.x + 54;
-    const trackRight = ab.x + ab.w - 22;
+    const rowY = ab.y + 52 + rowIdx * 34;
+    const trackLeft = ab.x + 58;
+    const trackRight = ab.x + ab.w - 24;
     const usable = trackRight - trackLeft;
-    const restX = trackLeft + beadIdx * (ab.beadR * 1.9);
-    const activeX = trackRight - (4 - beadIdx) * (ab.beadR * 1.9);
+    const gap = Math.min(ab.beadR * 2.15, (usable * 0.46) / BEAD_COLS);
+    const restX = trackLeft + beadIdx * gap;
+    const activeX = trackRight - (BEAD_COLS - 1 - beadIdx) * gap;
     const pos = beadRows[rowIdx].beads[beadIdx];
     const x = restX + (activeX - restX) * pos;
     return { x, y: rowY, restX, activeX, trackLeft, trackRight, usable };
+  }
+
+  function clearAllBeads() {
+    for (const row of beadRows) {
+      row.beads.fill(0);
+    }
   }
 
   function getAbacusTotal() {
@@ -151,6 +161,8 @@
       toggleGate();
     } else if (e.key === "r" || e.key === "R") {
       toggleRain();
+    } else if (e.key === "c" || e.key === "C") {
+      clearAllBeads();
     }
   });
 
@@ -182,7 +194,7 @@
     // 1. Check draggable abacus beads first
     const ab = getAbacusRect();
     for (let r = 0; r < beadRows.length; r++) {
-      for (let b = 0; b < 5; b++) {
+      for (let b = 0; b < BEAD_COLS; b++) {
         const c = getBeadCoords(ab, r, b);
         const dx = px - c.x;
         const dy = py - c.y;
@@ -617,12 +629,21 @@
     ctx.font = "800 11px 'Segoe UI', system-ui, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText("BEAD COUNTER (DRAG)", ab.x + 14, ab.y + 18);
+    ctx.fillText("ABACUS BOARD (DRAG · C TO CLEAR)", ab.x + 14, ab.y + 20);
 
     ctx.fillStyle = "#7dd3fc";
     ctx.textAlign = "right";
     ctx.font = "800 13px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillText(`Total: ${getAbacusTotal()}`, ab.x + ab.w - 14, ab.y + 18);
+    ctx.fillText(`Total: ${getAbacusTotal().toLocaleString()}`, ab.x + ab.w - 14, ab.y + 20);
+
+    // Subtle vertical center divider bar separating left/right columns
+    const divX = ab.x + 58 + (ab.w - 82) * 0.5;
+    ctx.strokeStyle = "rgba(212, 166, 86, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(divX, ab.y + 34);
+    ctx.lineTo(divX, ab.y + ab.h - 14);
+    ctx.stroke();
 
     // Rods & beads
     for (let r = 0; r < beadRows.length; r++) {
@@ -643,7 +664,7 @@
       ctx.stroke();
 
       // Beads
-      for (let b = 0; b < 5; b++) {
+      for (let b = 0; b < BEAD_COLS; b++) {
         const c = getBeadCoords(ab, r, b);
         const isDragging = draggingBead && draggingBead.row === r && draggingBead.idx === b;
         const active = beadRows[r].beads[b] >= 0.5;
