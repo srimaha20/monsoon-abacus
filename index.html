@@ -10,7 +10,7 @@
   <div id="scene-shell">
     <canvas id="scene-canvas" aria-label="Single screen hillside paddy field with terrace levels, water channels, and 1 sluice gate"></canvas>
 
-    <div class="hud">
+    <div id="hud" class="hud hidden">
       <div class="title-chip">
         <span class="dot"></span>
         <span>Hillside Paddy Terraces</span>
@@ -26,7 +26,15 @@
       </div>
     </div>
 
-    <div class="hint">Click the wooden sluice gate or press <strong>Space</strong> to open / close water flow</div>
+    <div id="hint" class="hint hidden">Click the wooden sluice gate or press <strong>Space</strong> to open / close water flow</div>
+
+    <!-- Menu Overlay -->
+    <section id="menu-overlay" class="menu-overlay" aria-label="Main menu">
+      <div class="menu-card">
+        <h1 class="menu-title">Monsoon Abacus</h1>
+        <button id="btn-play" class="play-btn" type="button">Play</button>
+      </div>
+    </section>
   </div>
 
   <script src="game.js"></script>

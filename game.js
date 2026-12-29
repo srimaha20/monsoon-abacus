@@ -8,6 +8,12 @@
   const btnRain = document.getElementById("btn-rain");
   const gateStateEl = document.getElementById("gate-state");
   const rainStateEl = document.getElementById("rain-state");
+  const menuOverlay = document.getElementById("menu-overlay");
+  const btnPlay = document.getElementById("btn-play");
+  const hud = document.getElementById("hud");
+  const hint = document.getElementById("hint");
+
+  let playing = false;
 
   let w = 1280;
   let h = 720;
@@ -76,10 +82,25 @@
     rainStateEl.textContent = rainOn ? "ON" : "OFF";
   }
 
+  function startGame() {
+    playing = true;
+    menuOverlay.classList.add("hidden");
+    hud.classList.remove("hidden");
+    hint.classList.remove("hidden");
+  }
+
+  btnPlay.addEventListener("click", startGame);
   btnGate.addEventListener("click", toggleGate);
   btnRain.addEventListener("click", toggleRain);
 
   window.addEventListener("keydown", (e) => {
+    if (!playing) {
+      if (e.code === "Enter" || e.code === "Space") {
+        e.preventDefault();
+        startGame();
+      }
+      return;
+    }
     if (e.code === "Space") {
       e.preventDefault();
       toggleGate();
@@ -108,6 +129,7 @@
   }
 
   canvas.addEventListener("pointerdown", (e) => {
+    if (!playing) return;
     const rect = canvas.getBoundingClientRect();
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
