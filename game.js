@@ -29,6 +29,51 @@
   // Terrace water levels (0..1)
   const terraceWater = [0.85, 0.72, 0.62, 0.52];
 
+  // Draggable slide-bead counter (3 horizontal rods, 5 beads each)
+  const beadRows = [
+    { label: "100", value: 100, beads: [0, 0, 0, 0, 0] },
+    { label: "10", value: 10, beads: [0, 0, 0, 0, 0] },
+    { label: "1", value: 1, beads: [0, 0, 0, 0, 0] },
+  ];
+  let draggingBead = null; // { row, idx, startX, origPos, moved }
+
+  function getAbacusRect() {
+    const aw = Math.min(310, Math.max(220, w * 0.28));
+    const ah = 132;
+    return {
+      x: w - aw - 20,
+      y: h - ah - 54,
+      w: aw,
+      h: ah,
+      padX: 20,
+      beadR: 11,
+    };
+  }
+
+  function getBeadCoords(ab, rowIdx, beadIdx) {
+    const rowY = ab.y + 44 + rowIdx * 32;
+    const trackLeft = ab.x + 54;
+    const trackRight = ab.x + ab.w - 22;
+    const usable = trackRight - trackLeft;
+    const restX = trackLeft + beadIdx * (ab.beadR * 1.9);
+    const activeX = trackRight - (4 - beadIdx) * (ab.beadR * 1.9);
+    const pos = beadRows[rowIdx].beads[beadIdx];
+    const x = restX + (activeX - restX) * pos;
+    return { x, y: rowY, restX, activeX, trackLeft, trackRight, usable };
+  }
+
+  function getAbacusTotal() {
+    let total = 0;
+    for (const row of beadRows) {
+      let count = 0;
+      for (const p of row.beads) {
+        if (p >= 0.5) count++;
+      }
+      total += count * row.value;
+    }
+    return total;
+  }
+
   // Ambient rain streaks
   const rainDrops = [];
   function initRain() {
@@ -133,6 +178,29 @@
     const rect = canvas.getBoundingClientRect();
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
+
+    // 1. Check draggable abacus beads first
+    const ab = getAbacusRect();
+    for (let r = 0; r < beadRows.length; r++) {
+      for (let b = 0; b < 5; b++) {
+        const c = getBeadCoords(ab, r, b);
+        const dx = px - c.x;
+        const dy = py - c.y;
+        if (dx * dx + dy * dy <= (ab.beadR + 6) * (ab.beadR + 6)) {
+          draggingBead = {
+            row: r,
+            idx: b,
+            startX: px,
+            origPos: beadRows[r].beads[b],
+            moved: false,
+          };
+          canvas.setPointerCapture?.(e.pointerId);
+          return;
+        }
+      }
+    }
+
+    // 2. Otherwise check sluice gate click
     const sg = getSluiceRect();
     const pad = 22;
     if (
@@ -144,6 +212,31 @@
       toggleGate();
     }
   });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!draggingBead) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const ab = getAbacusRect();
+    const c = getBeadCoords(ab, draggingBead.row, draggingBead.idx);
+    if (Math.abs(px - draggingBead.startX) > 3) {
+      draggingBead.moved = true;
+    }
+    const raw = (px - c.restX) / Math.max(1, c.activeX - c.restX);
+    beadRows[draggingBead.row].beads[draggingBead.idx] = Math.max(0, Math.min(1, raw));
+  });
+
+  function endBeadDrag() {
+    if (!draggingBead) return;
+    const { row, idx, origPos, moved } = draggingBead;
+    const cur = beadRows[row].beads[idx];
+    // Quick click toggles; drag snaps to nearest end
+    beadRows[row].beads[idx] = moved ? (cur >= 0.5 ? 1 : 0) : (origPos >= 0.5 ? 0 : 1);
+    draggingBead = null;
+  }
+
+  canvas.addEventListener("pointerup", endBeadDrag);
+  canvas.addEventListener("pointercancel", endBeadDrag);
 
   function update(dt) {
     time += dt;
@@ -505,11 +598,87 @@
     }
   }
 
+  function drawBeadCounter() {
+    if (!playing) return;
+    const ab = getAbacusRect();
+
+    // Wooden frame
+    ctx.save();
+    ctx.fillStyle = "rgba(38, 22, 12, 0.88)";
+    ctx.strokeStyle = "rgba(212, 166, 86, 0.75)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(ab.x, ab.y, ab.w, ab.h, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    // Header
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "800 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("BEAD COUNTER (DRAG)", ab.x + 14, ab.y + 18);
+
+    ctx.fillStyle = "#7dd3fc";
+    ctx.textAlign = "right";
+    ctx.font = "800 13px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText(`Total: ${getAbacusTotal()}`, ab.x + ab.w - 14, ab.y + 18);
+
+    // Rods & beads
+    for (let r = 0; r < beadRows.length; r++) {
+      const c0 = getBeadCoords(ab, r, 0);
+
+      // Row label
+      ctx.fillStyle = "rgba(235, 244, 240, 0.8)";
+      ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(beadRows[r].label, ab.x + 14, c0.y);
+
+      // Brass rod
+      ctx.strokeStyle = "#c99b4a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(c0.trackLeft - 8, c0.y);
+      ctx.lineTo(c0.trackRight + 8, c0.y);
+      ctx.stroke();
+
+      // Beads
+      for (let b = 0; b < 5; b++) {
+        const c = getBeadCoords(ab, r, b);
+        const isDragging = draggingBead && draggingBead.row === r && draggingBead.idx === b;
+        const active = beadRows[r].beads[b] >= 0.5;
+
+        const g = ctx.createRadialGradient(c.x - 3, c.y - 4, 2, c.x, c.y, ab.beadR);
+        if (isDragging || active) {
+          g.addColorStop(0, "#fff2c2");
+          g.addColorStop(0.55, "#e0a143");
+          g.addColorStop(1, "#7c4b14");
+        } else {
+          g.addColorStop(0, "#b8e9ff");
+          g.addColorStop(0.55, "#3b9bc4");
+          g.addColorStop(1, "#184f6e");
+        }
+
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, isDragging ? ab.beadR + 1.5 : ab.beadR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = isDragging ? "#ffffff" : "rgba(255, 255, 255, 0.45)";
+        ctx.lineWidth = isDragging ? 2 : 1;
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
   function render() {
     drawSkyAndHills();
     drawTerraces();
     drawMainChannelAndSluice();
     drawSplashesAndRain();
+    drawBeadCounter();
   }
 
   function loop(now) {
