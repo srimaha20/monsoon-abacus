@@ -313,6 +313,7 @@
 
   // Level 1 required column targets (first 4 columns must be balanced to complete Level 1)
   const LEVEL1_COL_TARGETS = [5, 3, 2, 1];
+  const balancedColsRewarded = [false, false, false, false];
   let level1Completed = false;
 
   // Level 2 split lanes (columns 0..3 = Lane A, columns 4..7 = Lane B)
@@ -346,16 +347,27 @@
     const diff = targetSum - current;
     ledgerStatusEl.classList.remove("matched", "over");
 
-    if (level === 1 && !level1Completed && areLevel1ColumnsBalanced()) {
-      level1Completed = true;
-      score += 500;
-      level = 2;
-      targetSum = LEVEL2_LANE_A_TARGET + LEVEL2_LANE_B_TARGET;
-      remainingTime = Math.min(180, remainingTime + 30);
-      ledgerStatusEl.textContent = "Level 1 Complete! (+500)";
-      ledgerStatusEl.classList.add("matched");
-      updateHUD();
-      return;
+    if (level === 1 && !level1Completed) {
+      // Award +100 the first time each required column is balanced
+      for (let c = 0; c < LEVEL1_COL_TARGETS.length; c++) {
+        if (!balancedColsRewarded[c] && getColumnTotal(c) === LEVEL1_COL_TARGETS[c]) {
+          balancedColsRewarded[c] = true;
+          score += 100;
+          updateHUD();
+        }
+      }
+
+      if (areLevel1ColumnsBalanced()) {
+        level1Completed = true;
+        score += 500;
+        level = 2;
+        targetSum = LEVEL2_LANE_A_TARGET + LEVEL2_LANE_B_TARGET;
+        remainingTime = Math.min(180, remainingTime + 30);
+        ledgerStatusEl.textContent = "Level 1 Complete! (+500)";
+        ledgerStatusEl.classList.add("matched");
+        updateHUD();
+        return;
+      }
     }
 
     if (level === 2 && !level2Completed) {
