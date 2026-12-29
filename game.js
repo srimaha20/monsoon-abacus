@@ -283,6 +283,17 @@
     updateLedger();
   }
 
+  // Level 1 required column targets (first 4 columns must be balanced to complete Level 1)
+  const LEVEL1_COL_TARGETS = [5, 3, 2, 1];
+  let level1Completed = false;
+
+  function areLevel1ColumnsBalanced() {
+    for (let c = 0; c < LEVEL1_COL_TARGETS.length; c++) {
+      if (getColumnTotal(c) !== LEVEL1_COL_TARGETS[c]) return false;
+    }
+    return true;
+  }
+
   function updateLedger() {
     if (!ledgerPanel) return;
     const current = getAbacusTotal();
@@ -290,6 +301,18 @@
     ledgerCurrentEl.textContent = String(current);
     const diff = targetSum - current;
     ledgerStatusEl.classList.remove("matched", "over");
+
+    if (level === 1 && !level1Completed && areLevel1ColumnsBalanced()) {
+      level1Completed = true;
+      score += 500;
+      level = 2;
+      remainingTime = Math.min(180, remainingTime + 30);
+      ledgerStatusEl.textContent = "Level 1 Complete! (+500)";
+      ledgerStatusEl.classList.add("matched");
+      updateHUD();
+      return;
+    }
+
     if (diff === 0) {
       ledgerStatusEl.textContent = "Target Matched!";
       ledgerStatusEl.classList.add("matched");
@@ -310,9 +333,10 @@
   function startGame() {
     playing = true;
     level = 1;
+    level1Completed = false;
     score = 0;
     moves = 0;
-    targetSum = 5;
+    targetSum = 11; // Sum of Level 1 required column targets [5, 3, 2, 1]
     remainingTime = 120; // Calm starter stage timer (02:00)
     rainOn = false;
     if (rainStateEl) rainStateEl.textContent = "OFF";
@@ -952,10 +976,16 @@
     for (let col = 0; col < BEAD_COLS; col++) {
       const cx = colStart + (colSpan * (col + 0.5)) / BEAD_COLS;
       const colTotal = getColumnTotal(col);
-      ctx.fillStyle = colTotal > 0 ? "#fde68a" : "rgba(158, 184, 196, 0.6)";
-      ctx.font = "800 11px 'Segoe UI', system-ui, sans-serif";
+      const req = level === 1 && col < LEVEL1_COL_TARGETS.length ? LEVEL1_COL_TARGETS[col] : null;
+      const isBalanced = req !== null && colTotal === req;
+      ctx.fillStyle = isBalanced
+        ? "#6ee7b7"
+        : colTotal > 0
+          ? "#fde68a"
+          : "rgba(158, 184, 196, 0.6)";
+      ctx.font = "800 10px 'Segoe UI', system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(String(colTotal), cx, footerY);
+      ctx.fillText(req !== null ? `${colTotal}/${req}` : String(colTotal), cx, footerY);
     }
 
     ctx.restore();
