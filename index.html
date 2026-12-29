@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Monsoon Abacus</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Monsoon Abacus game canvas"></canvas>
+
+    <!-- Minimal top HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-group">
+        <div class="hud-stat">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">LEVEL</span>
+          <span id="hud-level" class="hud-value">1</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">COMBO</span>
+          <span id="hud-combo" class="hud-value">×1</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="lives" id="hud-lives" aria-label="Lives remaining"></div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button id="btn-clear" class="pill-btn" type="button" title="Reset beads (Space)">Clear</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause">⏸</button>
+      </div>
+    </header>
+
+    <!-- Start Overlay -->
+    <section id="overlay-start" class="overlay">
+      <div class="card">
+        <div class="eyebrow">RAINY-DAY ARITHMETIC</div>
+        <h1 class="title">Monsoon Abacus</h1>
+        <p class="subtitle">
+          Slide the wooden beads to match falling raindrops before they reach the basin.
+        </p>
+        <div class="mini-legend">
+          <span><strong>Top bead</strong> = 5</span>
+          <span><strong>Bottom beads</strong> = 1 each</span>
+          <span><strong>Space</strong> = Clear</span>
+        </div>
+        <button id="btn-play" class="primary-btn" type="button">Play</button>
+        <div class="best-line">Best Score: <span id="start-best">0</span></div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden">
+      <div class="card card-compact">
+        <h2 class="title-sm">Paused</h2>
+        <p class="subtitle">The rain waits for no one—except you.</p>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn" type="button">Resume</button>
+          <button id="btn-restart-pause" class="secondary-btn" type="button">Restart</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="overlay-gameover" class="overlay hidden">
+      <div class="card">
+        <div class="eyebrow">BASIN OVERFLOWED</div>
+        <h2 class="title-sm">Game Over</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="hud-label">SCORE</span>
+            <span id="go-score" class="stat-num">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">BEST</span>
+            <span id="go-best" class="stat-num">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">LEVEL</span>
+            <span id="go-level" class="stat-num">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">DROPS</span>
+            <span id="go-drops" class="stat-num">0</span>
+          </div>
+        </div>
+        <button id="btn-play-again" class="primary-btn" type="button">Play Again</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
