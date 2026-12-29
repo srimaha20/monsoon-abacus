@@ -891,6 +891,52 @@
     ctx.restore();
   }
 
+  function drawGravityArrow() {
+    if (!playing) return;
+    const cx = w - 46;
+    const cy = 96;
+    const radius = 24;
+
+    let angle = Math.PI / 2; // down
+    if (gravityDirection === "up") angle = -Math.PI / 2;
+    else if (gravityDirection === "left") angle = Math.PI;
+    else if (gravityDirection === "right") angle = 0;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Clean circular badge
+    ctx.fillStyle = "rgba(12, 28, 34, 0.78)";
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.65)";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Directional arrow
+    ctx.rotate(angle);
+    ctx.strokeStyle = "#fde68a";
+    ctx.fillStyle = "#fde68a";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    ctx.beginPath();
+    ctx.moveTo(-10, 0);
+    ctx.lineTo(9, 0);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(11, 0);
+    ctx.lineTo(3, -6);
+    ctx.lineTo(3, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   function render() {
     drawSkyAndHills();
     drawTerraces();
@@ -898,6 +944,7 @@
     drawMonsoonRunoff();
     drawSplashesAndRain();
     drawBeadCounter();
+    drawGravityArrow();
   }
 
   function loop(now) {
